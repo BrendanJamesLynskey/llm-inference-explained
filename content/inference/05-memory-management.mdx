@@ -43,11 +43,18 @@ Paging makes three more things easy:
 
 - **Prefix sharing.** Two requests with the same system prompt, or several
   samples of one prompt, can point their block tables at the same physical
-  blocks, with a reference count. When one of them writes into a shared,
-  partly full block, it gets its own copy first (**copy-on-write**).
-  Prefix caching keeps such blocks around after a request ends, so the next
-  request with that prefix skips its prefill. SGLang's RadixAttention
-  organises cached prefixes as a radix tree.
+  blocks, with a reference count (how many block tables point at each
+  block). Full blocks never change, since past tokens' keys and values are
+  fixed, so they can stay shared for good. A shared block that is only
+  partly full is different: each sharer would write its own next token
+  into the same empty slot. So when one of them writes there, it first gets
+  a private copy of the block's filled slots and repoints its table at the
+  copy, and the original's count drops by one (**copy-on-write**, the same
+  trick as an operating system's `fork()`). Prefix caching keeps such
+  blocks around after a request ends, so the next request with that prefix
+  skips its prefill. SGLang's RadixAttention organises cached prefixes as
+  a radix tree: a tree whose edges are runs of tokens, so requests that
+  share a prefix share the path from the root.
 - **Preemption.** When a running sequence needs a block and none is free,
   the scheduler evicts a sequence. In the vLLM paper the latest-arrived
   requests are preempted first, and either **swap** their blocks to CPU memory or

@@ -48,7 +48,8 @@ latency stays smooth.
 
 The widget runs the same 160 requests through all four. Raise the arrival
 rate and watch static batching's latency, and continuous batching's
-inter-token tail (ITL p99) when prompts are long.
+inter-token latency tail (ITL p99: the gap between consecutive tokens that
+only 1% of gaps exceed) when prompts are long.
 
 </Layer>
 
@@ -63,7 +64,9 @@ What to notice:
 - **Throughput and latency trade off through the batch size.** A bigger
   maximum batch raises tokens per second (more sequences share each read of
   the weights) but each step gets slower, so each user's tokens come more
-  slowly. The SLO column is the arbiter.
+  slowly. The SLO column is the arbiter: the share of requests meeting
+  their service-level objectives, latency targets for the first token and
+  for each token after it (chapter 10).
 - **Continuous beats static** on both throughput and first-token latency
   once lengths vary, because no slot is wasted on padding and nobody waits
   for a batch to fill. (The unit tests assert this on a 300-request run.)
@@ -84,7 +87,10 @@ their documentation for current behaviour.
 
 <Layer kind="maths">
 
-Each step's time comes from the roofline model of chapter 3. A pure decode
+Each step's time comes from the roofline model of chapter 3, with its
+symbols: $\pi$ and $\beta$ the derated FLOP rate and bandwidth, $t_0$ the
+fixed per-step overhead, $P_m$ the matmul parameters, $w$ bytes per weight,
+$L$ layers and width $d$. A pure decode
 step over $b$ sequences with total context $c$ costs
 $t_d(b, c) = \max(F/\pi, B/\beta) + t_0$, with $B \approx P_m w$ dominated by
 the weights for small $b$. So $b$ sequences per step give roughly $b$ times

@@ -24,7 +24,9 @@ that job in a loop.
    64 of them, so you can see every token.
 2. **Prefill.** Run the whole prompt through the model in one forward pass.
    Every position is processed at once, as matrices, which is what GPUs are
-   good at. Only the last position's logits matter for what comes next.
+   good at. Only the last position's **logits** (one unnormalised score
+   per vocabulary entry, which a softmax turns into probabilities) matter
+   for what comes next.
 3. **Sample** a token from those logits: greedy (the most likely),
    temperature, top-k or top-p, exactly as in the explainer's
    [Sampling](https://transformer-decoder-explained.vercel.app/learn/07-sampling) chapter.
@@ -89,7 +91,8 @@ p(v \mid x_{<t}) = \frac{\exp(\ell_v / \tau)}{\sum_{u} \exp(\ell_u / \tau)}.
 $$
 
 Counting only matrix multiplies (2 FLOPs per multiply-add), a full forward
-pass over $S$ tokens of a model with $L$ blocks, width $D$, MLP width $F$
+pass over $S$ tokens of a model with $L$ blocks, width $D$ (the hidden
+state's size), MLP (feed-forward) hidden width $F$
 and vocabulary $V$ costs
 
 $$

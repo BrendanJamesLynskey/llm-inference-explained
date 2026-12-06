@@ -93,6 +93,9 @@ $$
 T_{\text{step}} = \max\!\left(\frac{F}{\eta_F F_{\text{peak}} n},\ \frac{B}{\eta_B B_{\text{peak}} n}\right) + T_0,
 $$
 
+for a step of $F$ FLOPs and $B$ bytes on an instance of $n$ GPUs with peak
+FLOP rate $F_{\text{peak}}$ and bandwidth $B_{\text{peak}}$, derated by
+efficiencies $\eta_F$ and $\eta_B$, plus a fixed overhead $T_0$ (chapter 3),
 lengthened if its power would exceed the cap. The reported metrics are
 computed over requests after the first 10% (warm-up), with
 linearly interpolated percentiles (chapter 10); goodput counts requests

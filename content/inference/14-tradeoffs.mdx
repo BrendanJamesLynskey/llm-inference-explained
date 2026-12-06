@@ -20,7 +20,8 @@ both clusters at every point.
 **Small models.** Llama-3-8B fits on one H100, and its prefills are short
 (59.0 ms for 2,048 tokens), so a colocated decode step is only ever
 delayed by a short prefill. On two colocated H100s it meets both SLOs for
-100.0% of requests at every load from 2 to 14 req/s; so does 1P1D. What
+100.0% of requests at every load from 2 to 14 req/s; so does 1P1D (one
+prefill instance and one decode instance; 2P1D has two prefill instances). What
 disaggregation changes is the balance between the two latencies: at
 8 req/s TPOT p99 improves from 12.2 ms to 8.8 ms, while TTFT p99 worsens
 from 287.6 ms to 353.6 ms, because one prefill instance now serves every
@@ -131,7 +132,9 @@ $$
 
 prefill capacity, decode capacity (mean batch $\bar b$, $\bar n_{\text{out}}$
 output tokens per request, mean step $\bar T_{\text{decode}}$) and link
-capacity. For the 70B defaults the simulator's analytic bounds are
+capacity ($\bar T_{\text{prefill}}$ the mean prefill time per request;
+$\rho$, $B$ chapter 12's compression ratio and link bandwidth; $\bar S$ the
+mean hand-off bytes). For the 70B defaults the simulator's analytic bounds are
 prefill 7.49 req/s, decode 28.8 and KV link 74.5: prefill is the
 bottleneck, so a second prefill instance, not a second decode instance, is
 what raises the knee.
