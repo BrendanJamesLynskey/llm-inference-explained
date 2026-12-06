@@ -10,6 +10,7 @@
  */
 import { useMemo, useState, type ReactNode } from "react";
 
+import { ColourKey } from "@/components/ui/ColourKey";
 import { AnimationPanel } from "@/components/anim/AnimationPanel";
 import { useStepper } from "@/components/anim/useStepper";
 import { useWidth } from "@/components/anim/useTween";
@@ -270,6 +271,21 @@ function Panel({
               );
             })}
           </svg>
+          <ColourKey
+            items={[
+              {
+                label: "Cached value > 0 (darker: larger)",
+                colour: OKABE_ITO.orange,
+              },
+              { label: "Cached value < 0", colour: OKABE_ITO.blue },
+              {
+                label: "Attention weight on that key",
+                colour: OKABE_ITO.green,
+              },
+              { label: "Token being generated", colour: OKABE_ITO.sky },
+              { label: "Empty slot", colour: "#a3a3a3", mark: "dashed" },
+            ]}
+          />
         </div>
       }
       stats={

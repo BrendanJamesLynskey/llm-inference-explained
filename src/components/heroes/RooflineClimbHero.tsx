@@ -12,6 +12,7 @@
 import { scaleLog } from "d3";
 import { useMemo, useState, type ReactNode } from "react";
 
+import { ColourKey } from "@/components/ui/ColourKey";
 import { AnimationPanel } from "@/components/anim/AnimationPanel";
 import { useStepper } from "@/components/anim/useStepper";
 import { useWidth } from "@/components/anim/useTween";
@@ -191,6 +192,15 @@ export default function RooflineClimbHero({
               prefill
             </text>
           </svg>
+          <ColourKey
+            items={[
+              {
+                label: "Decode step, one per batch size",
+                colour: PHASE_COLOUR.decode,
+              },
+              { label: "Prefill step", colour: OKABE_ITO.orange },
+            ]}
+          />
         </div>
       }
       stats={

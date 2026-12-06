@@ -11,6 +11,7 @@
  */
 import { useMemo, type ReactNode } from "react";
 
+import { ColourKey } from "@/components/ui/ColourKey";
 import { AnimationPanel } from "@/components/anim/AnimationPanel";
 import { useStepper } from "@/components/anim/useStepper";
 import { useWidth } from "@/components/anim/useTween";
@@ -149,6 +150,16 @@ export default function FlashTilesHero({
               way: {naiveHbm.toLocaleString("en-GB")})
             </text>
           </svg>
+          <ColourKey
+            items={[
+              {
+                label: "Score tile, computed on chip (bright: now)",
+                colour: LEVEL_COLOUR.smem,
+              },
+              { label: "Running sum l, still on chip", colour: OKABE_ITO.sky },
+              { label: "Output row written to HBM", colour: LEVEL_COLOUR.hbm },
+            ]}
+          />
         </div>
       }
       stats={

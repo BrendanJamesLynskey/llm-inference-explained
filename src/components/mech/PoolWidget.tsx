@@ -15,6 +15,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { AnimationPanel } from "@/components/anim/AnimationPanel";
 import { useStepper } from "@/components/anim/useStepper";
 import { useWidth } from "@/components/anim/useTween";
+import { ColourKey, type KeyItem } from "@/components/ui/ColourKey";
 import { Segmented, Stat } from "@/components/ui/Controls";
 import {
   boxes,
@@ -41,6 +42,26 @@ const KIND_COLOUR: Record<StepKind, string> = {
   mixed: OKABE_ITO.purple,
   ced: OKABE_ITO.green,
 };
+
+const KIND_LABEL: Record<StepKind, string> = {
+  prefill: "Prefill",
+  decode: "Decode",
+  mixed: "Mixed pass (prefill + decode)",
+  ced: "CED pass",
+};
+
+/** The key: the pass kinds this scenario draws, then the request phases. */
+function poolKey(bx: { kind: StepKind }[][], disagg: boolean): KeyItem[] {
+  const kinds = new Set(bx.flat().map((b) => b.kind));
+  const items: KeyItem[] = (Object.keys(KIND_LABEL) as StepKind[])
+    .filter((k) => kinds.has(k))
+    .map((k) => ({ label: KIND_LABEL[k], colour: KIND_COLOUR[k] }));
+  items.push({ label: "Queued", colour: PHASE_COLOUR.queue, mark: "hatch" });
+  if (disagg)
+    items.push({ label: "KV hand-off", colour: PHASE_COLOUR.handoff });
+  items.push({ label: "Now", colour: OKABE_ITO.vermillion, mark: "line" });
+  return items;
+}
 
 export default function PoolWidget({
   scenario,
@@ -246,6 +267,7 @@ export default function PoolWidget({
               {fmtSeconds(T)}
             </text>
           </svg>
+          <ColourKey items={poolKey(bx, disagg)} />
         </div>
       }
       stats={

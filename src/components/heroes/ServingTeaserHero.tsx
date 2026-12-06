@@ -15,6 +15,7 @@ import { AnimationPanel } from "@/components/anim/AnimationPanel";
 import { useStepper } from "@/components/anim/useStepper";
 import { useWidth } from "@/components/anim/useTween";
 import { Hatch } from "@/components/mech/common";
+import { ColourKey } from "@/components/ui/ColourKey";
 import { Stat } from "@/components/ui/Controls";
 import type { Metrics } from "@/lib/disagg/engine";
 import {
@@ -249,6 +250,22 @@ export default function ServingTeaserHero({
               </text>
             )}
           </svg>
+          <ColourKey
+            items={[
+              { label: "Queued", colour: PHASE_COLOUR.queue, mark: "hatch" },
+              { label: "Prefill", colour: PHASE_COLOUR.prefill },
+              {
+                label: "KV hand-off (disaggregated only)",
+                colour: PHASE_COLOUR.handoff,
+              },
+              { label: "Decode", colour: PHASE_COLOUR.decode },
+              {
+                label: "Decode stall",
+                colour: OKABE_ITO.vermillion,
+                mark: "hatch",
+              },
+            ]}
+          />
         </div>
       }
       stats={

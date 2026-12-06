@@ -1,5 +1,5 @@
 {
-  "note": "Copied byte for byte from Inference Trade-offs Explained (brief 41): its mechanism animations, their library and the scenarios the simulator recorded, with two exceptions (2026-10-30, when the simulator was cut back to serving): vendor/sim_engine.js is the simulator's engine at `engine.commit`, the same file as src/lib/disagg/vendor/sim_engine.js, and handoff.json no longer has the variant that compressed to FP8 on the link, an option the simulator dropped (removed from the file; the other variants are unchanged). Every remaining recorded scenario reproduces bit for bit on that engine. tests/unit/mech/vendor.test.ts checks every hash.",
+  "note": "Copied byte for byte from Inference Trade-offs Explained (brief 41): its mechanism animations, their library and the scenarios the simulator recorded, with two exceptions (2026-10-30, when the simulator was cut back to serving): vendor/sim_engine.js is the simulator's engine at `engine.commit`, the same file as src/lib/disagg/vendor/sim_engine.js, and handoff.json no longer has the variant that compressed to FP8 on the link, an option the simulator dropped (removed from the file; the other variants are unchanged). Every remaining recorded scenario reproduces bit for bit on that engine. On 2026-12-06 both sites gained the same colour key in mech/PoolWidget.tsx (Trade-offs commit 87064aab7fd9f3b630de1c78ee42d9c2890ad624; it imports components/ui/ColourKey.tsx, identical in both). tests/unit/mech/vendor.test.ts checks every hash.",
   "repository": "https://github.com/BrendanJamesLynskey/inference-tradeoffs-explained",
   "commit": "239d29b92bd359d3907f5b5c481dfc627c257ada",
   "simulator": {
@@ -27,7 +27,7 @@
     },
     {
       "path": "src/components/mech/PoolWidget.tsx",
-      "sha256": "0f2df79374519b5a36d8c8c8d44052f4e19931f24a89f488a924d4ed496a838e"
+      "sha256": "2cdcd54fc35a761bf1a665e15fa125af135408ca56a1bdb0ce927893819f1990"
     },
     {
       "path": "src/components/mech/RingWidget.tsx",
