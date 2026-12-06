@@ -19,14 +19,16 @@ same memory.
 
 Three things can be quantised, and they behave differently:
 
-- **Weights only** (W8A16, W4A16). Weights are stored in 8 or 4 bits and
+- **Weights only** (W8A16, W4A16: W$n$A$m$ means $n$-bit weights and
+  $m$-bit activations). Weights are stored in 8 or 4 bits and
   converted back to 16-bit inside the matrix-multiply kernel; activations
   and arithmetic stay 16-bit. Decode reads half or a quarter of the weight
   bytes, so memory-bound steps get almost proportionally faster. Methods
   such as **GPTQ** and **AWQ** choose the rounding carefully so 4-bit
   weights lose little accuracy.
-- **Weights and activations** (W8A8, e.g. INT8 or FP8). Now the multiply
-  itself runs in 8 bits on tensor cores that support it, which also raises
+- **Weights and activations** (W8A8, e.g. INT8, 8-bit integers, or FP8, an
+  8-bit floating-point format). Now the multiply itself runs in 8 bits on
+  the GPU's matrix-multiply units (tensor cores) where they support it, which also raises
   the compute roof: that helps prefill, which is compute-bound. Activations
   have outliers that make this harder; **LLM.int8()** handles them in 16-bit
   separately, and **SmoothQuant** moves the difficulty from activations into
@@ -69,7 +71,8 @@ and the task. Measure it on your workload.
 <Layer kind="maths">
 
 With $w$ bytes per weight and $\kappa = 2 L\,n_{kv}\,d_h\,b_{kv}$ bytes of cache
-per token, a decode step over batch $b$ and total context $c$ reads
+per token ($L$ layers, $n_{kv}$ KV heads of dimension $d_h$, $b_{kv}$ bytes per
+cached value; $P_m$, $d$, $\beta$ and $t_0$ as in chapter 3), a decode step over batch $b$ and total context $c$ reads
 
 $$
 B = \underbrace{P_m w + b\,d\,w}_{\text{weights}} + \underbrace{(c + b)\,\kappa}_{\text{KV cache}},

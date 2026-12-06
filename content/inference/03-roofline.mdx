@@ -80,7 +80,8 @@ t = \max\!\left(\frac{F}{\pi}, \frac{B}{\beta}\right) + t_0,
 $$
 
 memory-bound when $I < I^{*}$. The simulator adds a fixed $t_0 = 0.5$ ms per
-step (scheduling and kernel launches) and caps power at the board's TDP.
+step (scheduling and kernel launches) and caps power at the board's thermal design power (TDP), its rated maximum
+draw.
 
 For a transformer with $P_m$ matmul parameters, $L$ layers and width $d$,
 a decode step over batch $b$ with total context $c$ costs

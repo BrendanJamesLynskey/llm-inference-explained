@@ -53,10 +53,11 @@ sequence lives.
 <span id="i-size" />
 
 How big? For Llama-3-8B, which has 32 layers and 8 KV heads of 128
-dimensions, in BF16:
+dimensions, in BF16 (bfloat16, a 16-bit floating-point format: 2 bytes per
+value):
 
-$2 \times 32 \times 8 \times 128 \times 2 = 131{,}072$ bytes, **128 KiB per
-token**. Llama-3-70B (80 layers, 8 KV heads) needs 320 KiB per token. Sixteen
+$2 \times 32 \times 8 \times 128 \times 2 = 131{,}072$ bytes (a key and a
+value, × layers × KV heads × dimensions × bytes), **128 KiB per token**. Llama-3-70B (80 layers, 8 KV heads) needs 320 KiB per token. Sixteen
 8B sequences of 8,192 tokens hold 17.18 GB of cache, more than the 16.06 GB
 of weights. On a GPU with 80 GB, the cache, not the weights, decides how
 many users you can serve at once. That is why the next chapters spend so
@@ -70,7 +71,8 @@ much effort on it.
 across a group (32 query heads, 8 KV heads: 4 per group), cutting the cache
 4× against MHA with little quality loss. **Multi-head latent attention**
 (MLA), from DeepSeek-V2, caches one compressed latent per token per layer
-(512 values, plus a 64-value key for rotary positions) and reconstructs the
+(512 values, plus a 64-value key that carries rotary position embeddings,
+RoPE, which encode a token's position by rotating its query and key) and reconstructs the
 heads' keys and values from it. Use the calculator to compare them.
 
 </Layer>
@@ -94,7 +96,9 @@ Bytes are values × bytes per value × tokens.
 
 **Why it's exact.** Layer by layer, the hidden state of position $i$
 depends only on tokens $0..i$ (the causal mask), so $k_i = W_K h_i$ and
-$v_i = W_V h_i$ never change once computed. For the new position $t$,
+$v_i = W_V h_i$ never change once computed ($h_i$ is position $i$'s hidden
+state entering the layer; $W_K$ and $W_V$ are the layer's key and value
+weight matrices, and $q_t = W_Q h_t$ likewise). For the new position $t$,
 
 $$
 o_t = \sum_{j \le t} \operatorname{softmax}_j\!\left(\frac{q_t \cdot k_j}{\sqrt{d_h}}\right) v_j
@@ -102,7 +106,8 @@ $$
 
 uses $q_t$ (new) and $k_j, v_j$ for $j \le t$ (cached, plus the new one).
 
-**Work saved.** Recomputing a length-$S$ sequence costs
+**Work saved.** With chapter 1's symbols ($L$ blocks, width $D$, MLP width
+$F$, vocabulary $V$), recomputing a length-$S$ sequence costs
 $L(8SD^2 + 4S^2D + 4SDF) + 2SDV$ FLOPs; a cached step costs
 $L(8D^2 + 4SD + 4DF) + 2DV$. Over a whole generation the uncached total
 grows like $S^2$ (and $S^3$ in the attention term), the cached one like $S$.

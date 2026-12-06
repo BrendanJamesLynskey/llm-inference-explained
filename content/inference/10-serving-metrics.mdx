@@ -25,7 +25,8 @@ The standard vocabulary:
   the TPOT, shows up in the ITL tail.
 - **End-to-end latency**: arrival to last token.
 - **Throughput**: output tokens (or requests) per second, over all users.
-- **Goodput**: requests per second that met **both** SLOs, a TTFT target and
+- **Goodput**: requests per second that met **both** SLOs (service-level
+  objectives), a TTFT target and
   a TPOT target. Throughput counts everything served; goodput counts only
   what was served well enough. DistServe frames serving capacity this way,
   as the highest request rate at which a target fraction of requests meet
@@ -35,7 +36,9 @@ The standard vocabulary:
 
 **Why percentiles, and why p99.** Averages hide the tail, and the tail is
 what users remember. Means also move when a few requests are very slow.
-Report p50 for the typical experience and p90/p99 for the tail. Tails
+Report p50 (the median) for the typical experience and p90/p99 for the
+tail: p99 is the 99th percentile, the value that 99% of measurements fall
+at or below. Tails
 compound: if a page needs 100 independent requests and each is slow 1% of
 the time, 63% of page loads include at least one slow one.
 
