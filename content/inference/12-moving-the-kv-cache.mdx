@@ -59,8 +59,8 @@ Three ways to make the cargo cheaper, all in the interactive:
   layer's cache to the decode node this way). When the link keeps up, only the last layer's slice is
   left after the prefill ends. The companion simulator does not model
   this: it sends after the whole prefill, the pessimistic bound.
-- **Compress it.** FP8 halves the bytes; 4-bit values with a shared scale
-  per block of 16 cut them by 64/17 = 3.76×. Independent work reports that KV caches
+- **Compress it.** FP8 halves the bytes; 4-bit values with one 8-bit scale
+  per 32 (the MXFP4 layout) cut them by 64/17 = 3.76×. Independent work reports that KV caches
   tolerate much lower precision (KIVI quantises them to 2 bits); the
   simulator models the bytes and the compute, not the accuracy.
 - **Use a faster link**, or put prefill and decode in the same NVLink

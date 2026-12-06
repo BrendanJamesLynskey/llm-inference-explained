@@ -29,7 +29,7 @@ import {
 export const COMPRESSION = {
   none: 1,
   fp8: 2,
-  /** 4-bit values plus one 8-bit scale per 16: 64/17. */
+  /** 4-bit values plus one 8-bit scale per 32 (MXFP4): 16 / (4 + 8/32) = 64/17. */
   "fp4-block": 64 / 17,
 } as const;
 export type Compression = keyof typeof COMPRESSION;
