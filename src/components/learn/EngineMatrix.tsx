@@ -150,7 +150,7 @@ export function EngineMatrix(): JSX.Element {
         role="region"
         aria-label="Engine and technique matrix"
         tabIndex={0}
-        className="focus-ring mt-4 max-w-full overflow-x-auto rounded"
+        className="focus-ring relative mt-4 max-w-full overflow-x-auto rounded"
       >
         <table className="w-full min-w-[56rem] border-collapse text-left text-xs">
           <thead>
