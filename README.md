@@ -55,7 +55,7 @@ slide series, whose glossary and decks every chapter links into ("Go deeper").
 
 ## What you can do
 
-Fourteen chapters at `/learn`, each with Concept / Maths / Code layers to toggle:
+Fifteen chapters at `/learn`, each with Concept / Maths / Code layers to toggle:
 
 | #   | Chapter                               | Interactive                                                                                                          |
 | --- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -73,6 +73,7 @@ Fourteen chapters at `/learn`, each with Concept / Maths / Code layers to toggle
 | 12  | Moving the KV cache                   | Hand-off size and time per link; compression; layer-wise streaming                                                   |
 | 13  | A live disaggregated simulator        | The simulator's own engine: pools, devices, links, compression, load and SLOs; presets that reproduce results.md     |
 | 14  | Trade-offs: when not to disaggregate  | A load sweep, colocated against 1P1D, for a small and a large model and three links                                  |
+| 15  | The serving engines                   | A matrix of which engine documents which chapter's idea; a comparison and a how-to-choose guide                      |
 
 ## Animations
 

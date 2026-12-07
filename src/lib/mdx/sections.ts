@@ -9,7 +9,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-/** Pedagogical order (brief 07 §3–4: chapters 1–10, then 11–14 on disaggregation). */
+/** Pedagogical order (brief 07 §3–4: chapters 1–10, then 11–14 on disaggregation, then 15 on the engines). */
 export const SECTIONS = [
   {
     slug: "01-generation-loop",
@@ -83,6 +83,12 @@ export const SECTIONS = [
     slug: "14-tradeoffs",
     title: "Trade-offs: when not to disaggregate",
     summary: "Small models, low load and slow links, and where to go next.",
+  },
+  {
+    slug: "15-serving-engines",
+    title: "The serving engines",
+    summary:
+      "vLLM, SGLang, TensorRT-LLM and others, mapped to these chapters, and how to choose.",
   },
 ] as const;
 

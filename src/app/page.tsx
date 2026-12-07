@@ -21,7 +21,7 @@ const ENTRY_POINTS = [
     href: "/learn",
     title: "Chapters",
     blurb:
-      "Fourteen chapters, from the generation loop to disaggregated serving. Toggle the Concept, Maths and Code layers to choose your depth.",
+      "Fifteen chapters, from the generation loop to disaggregated serving and the engines that implement it. Toggle the Concept, Maths and Code layers to choose your depth.",
     cta: "See the chapters →",
   },
   {

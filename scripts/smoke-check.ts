@@ -136,7 +136,7 @@ async function main(): Promise<void> {
     results.push(
       await checkPage(base, `/learn/${s.slug}`, [
         htmlEscape(s.title),
-        // client-only interactives (chapters 11, 13, 14) render a marked placeholder
+        // client-only interactives (chapters 11, 13, 14) render a marked placeholder; chapter 15 has a static figure
         "data-testid=|data-pending-widget=",
         'data-callout="deeper"',
         "data-self-check=",

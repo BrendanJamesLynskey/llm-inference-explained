@@ -14,7 +14,7 @@ import { withShare } from "@/lib/share";
 export const metadata = withShare("/learn", {
   title: "Learn",
   description:
-    "Fourteen chapters on how real LLM inference works, each with a live interactive.",
+    "Fifteen chapters on how real LLM inference works, each with a live interactive.",
 });
 
 export default function LearnIndex(): JSX.Element {

@@ -37,6 +37,7 @@ import {
   KvFill,
   RooflineClimb,
 } from "@/components/heroes/Heroes";
+import { EngineMatrix } from "@/components/learn/EngineMatrix";
 import { CheckYourself } from "@/components/learn/CheckYourself";
 import { Keep, Remember } from "@/components/learn/Remember";
 import { Check } from "@/components/mdx/Check";
@@ -68,6 +69,7 @@ export const mdxComponents: NonNullable<MDXRemoteProps["components"]> = {
   KvHandoffWidget,
   DisaggSimulatorWidget,
   TradeoffWidget,
+  EngineMatrix,
   // brief 41: the Trade-offs site's mechanism animations
   BatchingMechanism,
   PagedKvMechanism,
