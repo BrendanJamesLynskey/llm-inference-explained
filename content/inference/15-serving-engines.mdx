@@ -1,0 +1,455 @@
+<Callout kind="prereq">
+
+The chapters whose ideas the engines implement:
+[batching](/learn/04-batching), [memory management](/learn/05-memory-management),
+[speculative decoding](/learn/07-speculative-decoding),
+[quantisation](/learn/08-quantisation), [parallelism](/learn/09-parallelism)
+and [why disaggregate](/learn/11-why-disaggregate).
+
+</Callout>
+
+<Layer kind="concept">
+
+<span id="i-map" />
+
+The earlier chapters taught the ideas one at a time. A serving engine is
+the software that combines them: it schedules requests, manages the KV
+cache, runs the kernels and exposes an HTTP API. This chapter maps the
+common engines back to those ideas, so that a feature name in an engine's
+documentation (a block table, a radix tree, an in-flight batch) can be
+placed in the chapter that explains it, and so that the choice between
+engines can be argued from the trade-offs the earlier chapters measured.
+
+**As of December 2026.** These projects change fast, and every statement
+below is what the project's own README, documentation or release page said
+when it was read, in the first week of that month; version numbers and
+dates are those the GitHub releases pages showed on 6 December 2026. Where
+a page did not say something, the chapter says "not stated" rather than
+guessing. No benchmark figures are quoted: a throughput comparison depends
+on the model, hardware, workload and settings, and the numbers in each
+project's own release notes are measured on its own configurations. Test
+the candidates on the real workload.
+
+<EngineMatrix />
+
+<span id="i-engines" />
+
+### The engines
+
+**vLLM** ([repository](https://github.com/vllm-project/vllm),
+[documentation](https://docs.vllm.ai/en/latest/)). Originally developed in
+the Sky Computing Lab at UC Berkeley, now maintained by a community of
+academic institutions and companies (the README counts over 2,000
+contributors); Apache-2.0. It is where PagedAttention
+([chapter 5](/learn/05-memory-management)) came from, and its documentation
+also lists continuous batching and chunked prefill
+([chapter 4](/learn/04-batching)), prefix caching, speculative decoding
+(n-gram, EAGLE and others; [chapter 7](/learn/07-speculative-decoding)),
+quantisation (FP8, INT4, INT8, GPTQ, AWQ and GGUF;
+[chapter 8](/learn/08-quantisation)), tensor, pipeline, data, expert and
+context parallelism ([chapter 9](/learn/09-parallelism)) and disaggregated
+prefill and decode ([chapters 11](/learn/11-why-disaggregate) and
+[12](/learn/12-moving-the-kv-cache)).
+
+- Hardware: NVIDIA and AMD GPUs, Intel GPUs, x86, ARM and PowerPC CPUs,
+  and Google TPUs; plugins add Intel Gaudi, IBM Spyre, Huawei Ascend and
+  others.
+- Models: the documentation claims 200+ Hugging Face architectures:
+  decoder-only, mixture-of-experts, state-space hybrids, multimodal,
+  embedding and reward models.
+- API: an OpenAI-compatible server, plus the Anthropic Messages API and
+  gRPC.
+- Pros: the broadest hardware and model coverage of the engines here, and a
+  very active project (release v0.34.0, 16 November 2026).
+- Cons: a large surface of options and fast change. The v0.34.0 release
+  notes list several changes that can break existing setups (a new default
+  block size, removed quantisation paths, a removed GPU runner), so pin the
+  version and read the notes before upgrading. Its disaggregated-prefill
+  page calls the feature experimental and warns that it does not improve
+  throughput; it separates the two latencies instead
+  ([chapter 14](/learn/14-tradeoffs)).
+- Choose it for: a default general-purpose engine, especially on mixed or
+  non-NVIDIA hardware, or when a new model must be served soon after release.
+
+**SGLang** ([repository](https://github.com/sgl-project/sglang),
+[documentation](https://docs.sglang.io/)). Hosted under the sgl-project
+organisation, with the README naming LMSYS, a non-profit, as host;
+Apache-2.0. Its RadixAttention is prefix caching
+([chapter 5](/learn/05-memory-management)): cached prefixes are kept in a
+radix tree, and the server arguments expose the tree's eviction policy.
+Its documentation also lists chunked prefill, speculative decoding (EAGLE,
+EAGLE3, n-gram and others), quantisation (FP8, AWQ, GPTQ, and an FP8 KV
+cache), tensor, pipeline, data and expert parallelism, and prefill-decode
+disaggregation with Mooncake or NIXL as the KV transfer backend and a list of
+unsupported combinations.
+
+- Hardware: NVIDIA (Ampere to Blackwell and RTX parts), AMD Instinct,
+  Google TPU, Intel GPUs and Xeon CPUs, Apple Silicon, Huawei Ascend and
+  Moore Threads; the README lists more in progress.
+- Models: language, vision-language and diffusion models, with a cookbook
+  per model family; the README has no complete list.
+- API: OpenAI-compatible (the documentation says "compatible with Hugging
+  Face and OpenAI APIs"); the experimental Rust front end in 1.0 also
+  serves the Anthropic Messages API and Ollama routes.
+- Pros: strong on workloads that reuse long prefixes (agents, multi-turn
+  chat, shared system prompts); active development (v1.0.0, 4 December
+  2026).
+- Cons: version 1.0 now rejects settings that 0.5 adjusted or ignored, so
+  launch commands from older guides may stop working; the disaggregation
+  page lists unsupported combinations; documentation of individual
+  features is spread across many pages.
+- Choose it for: prefix-heavy and agentic traffic, and large mixture-of-experts
+  deployments where its disaggregation and parallelism options are used.
+
+**NVIDIA TensorRT-LLM** ([repository](https://github.com/NVIDIA/TensorRT-LLM),
+[documentation](https://nvidia.github.io/TensorRT-LLM/overview.html)).
+Maintained by NVIDIA; the README says the licence is mostly Apache 2.0, with
+some parts under the NVIDIA Software License Agreement with product-specific
+terms. The documentation lists in-flight batching and a paged KV cache with
+block reuse, chunked prefill, speculative decoding (EAGLE, MTP, n-gram),
+FP8 on H100 and later and FP4 on B200, tensor, pipeline and expert
+parallelism, and disaggregated serving (labelled beta). The current
+architecture is PyTorch-based, and the migration guide says the older
+TensorRT-engine backend has been removed; older tutorials that build
+engines first describe a workflow that no longer exists.
+
+- Hardware: NVIDIA GPUs only (Hopper and Blackwell are named; Jetson AGX
+  Orin is listed too).
+- Models: a set of predefined, customisable models (GPT-OSS, DeepSeek-R1
+  and V3, Llama 3 and 4, Qwen 2 and 3, Gemma 3, Phi 4, and several
+  multimodal ones).
+- API: `trtllm-serve` starts a server with OpenAI-compatible
+  `/v1/completions` and `/v1/chat/completions` routes and a Responses API;
+  `trtllm-serve disaggregated` runs disaggregated mode. It also integrates
+  with Triton Inference Server and with Dynamo (below).
+- Pros: kernels written for NVIDIA's newest number formats and GPUs, and
+  support from the hardware vendor.
+- Cons: NVIDIA only; releases follow NVIDIA's cadence (v1.3.0, 20 November
+  2026, with 1.4.0 release candidates on the README); model coverage is a
+  curated list, not a promise that any new Hugging Face architecture runs
+  on the day it appears.
+- Choose it for: a fleet that is all NVIDIA, where the last increment of
+  efficiency on Hopper or Blackwell is worth the integration work.
+
+**Hugging Face Text Generation Inference (TGI)**
+([repository](https://github.com/huggingface/text-generation-inference),
+[documentation](https://huggingface.co/docs/text-generation-inference/index)).
+Maintained by Hugging Face, and **no longer under active development**: the
+README and documentation say it is "in maintenance mode", accepting only
+minor bug fixes, documentation improvements and lightweight maintenance, and
+the GitHub repository was archived (made read-only) on 21 March 2026. The
+last release is v3.3.7 (19 December 2025). The documentation recommends
+vLLM, SGLang and local engines such as llama.cpp or MLX going forward. (The
+documentation's wording about accepting pull requests and the archived
+repository do not agree; the archived state is what GitHub shows.)
+
+- Features it lists: continuous batching, tensor parallelism, Flash and
+  Paged Attention, quantisation (bitsandbytes, GPTQ, AWQ, Marlin, FP8),
+  token streaming, OpenTelemetry tracing, Prometheus metrics, speculation
+  and guided (structured) output.
+- Hardware: NVIDIA, AMD, Intel GPU, Gaudi, AWS Inferentia and Google TPU.
+- API: its Messages API is compatible with OpenAI's Chat Completions.
+- Pros: an existing, working deployment keeps working; the metrics and
+  tracing hooks are mature.
+- Cons: no new model architectures or optimisations are to be expected, and
+  the repository is read-only.
+- Choose it for: nothing new. Plan a migration of an existing deployment
+  to one of the recommended engines.
+
+**llama.cpp** ([repository](https://github.com/ggml-org/llama.cpp)) **and
+Ollama** ([repository](https://github.com/ollama/ollama)). llama.cpp is C/C++
+inference built on the ggml library, MIT licensed, in the ggml-org
+organisation; ggml.ai, the company behind it, announced on 20 February 2026
+that it was joining Hugging Face, and Hugging Face's post says the project
+will continue to be 100% open-source and community driven. It is the home of the
+GGUF file format, which stores quantised weights
+([chapter 8](/learn/08-quantisation)). Its `llama-server` documents
+continuous batching, parallel decoding for several users, speculative
+decoding, prompt caching (on by default) and multimodal input.
+
+- Hardware: the README says only that it targets "a wide range of
+  hardware"; it does not enumerate backends on that page, so check the
+  build guides for the one needed. Running on a CPU or a consumer GPU is
+  the design centre.
+- Models: LLM and multimodal models converted to GGUF, downloadable from
+  Hugging Face with the `-hf` option.
+- API: OpenAI-compatible chat completions, responses and embeddings routes.
+- Pros: runs almost anywhere, from a laptop to a single GPU, with the
+  smallest setup; very wide community model support in GGUF form.
+- Cons: designed for few users on one machine, not for a multi-node fleet;
+  the pages read do not describe paged KV blocks, chunked prefill, tensor
+  parallelism or disaggregation, so none is claimed here.
+- Choose it for: local, edge and desktop use, and small private servers.
+
+Ollama is a separate project (MIT, release v0.40.21 on 4 December 2026)
+that wraps model download, a local server and a command-line tool around an
+inference backend. Whether it is "built on llama.cpp" depends on the version:
+Ollama's own post of 5 June 2026 says version 0.30 added GGUF model
+compatibility through llama.cpp, alongside its own MLX engine on Apple
+silicon, and secondary reports say earlier versions used a custom engine on
+top of ggml. Read the release notes for the version in use.
+
+**LMDeploy** ([repository](https://github.com/InternLM/lmdeploy),
+[documentation](https://lmdeploy.readthedocs.io/en/latest/)). In the InternLM
+GitHub organisation, developed by the MMRazor and MMDeploy teams;
+Apache-2.0; latest release v0.18.0 (28 September 2026). It has two engines:
+TurboMind, aimed at peak performance, and a pure-Python PyTorch engine that
+is easier to modify. Its README lists persistent (continuous) batching, a
+blocked KV cache ([chapter 5](/learn/05-memory-management)), dynamic
+split-and-fuse (its name for splitting prompts into pieces, as chunked
+prefill does in [chapter 4](/learn/04-batching)), tensor parallelism,
+automatic prefix caching, 4-bit AWQ weights and INT4 or INT8 KV cache
+quantisation, and prefill-decode disaggregation for DeepSeek through
+DLSlime and Mooncake.
+
+- Hardware: NVIDIA first; Huawei Ascend mainly through the PyTorch engine;
+  requirement files for Cambricon (CAMB), MetaX (MACA) and ROCm exist.
+- Models: Llama, Qwen, InternLM, DeepSeek, Mixtral, Gemma, GLM, gpt-oss and
+  vision-language models.
+- API: OpenAI-compatible `/v1/chat/completions`, `/v1/completions` and
+  `/v1/models`.
+- Pros: quantisation tooling ships with the server; a route onto Ascend.
+- Cons: a smaller community than vLLM or SGLang, and the README does not
+  mention speculative decoding.
+- Choose it for: InternLM-family models, 4-bit serving on NVIDIA, or Ascend
+  hardware.
+
+**MLC-LLM** ([repository](https://github.com/mlc-ai/mlc-llm),
+[documentation](https://llm.mlc.ai/docs/)). From the mlc-ai organisation;
+Apache-2.0. It is a machine-learning compiler (built on TVM) plus a runtime,
+MLCEngine, that runs the compiled model on the target device. The project's
+June 2024 post presents MLCEngine as combining continuous batching,
+speculative decoding and prefix caching with portability.
+
+- Hardware: CUDA and Vulkan on NVIDIA; ROCm and Vulkan on AMD; Metal on
+  Apple devices including iOS; Vulkan on Intel; OpenCL on Android (Adreno
+  and Mali); WebGPU in browsers.
+- Models: converted and compiled per model; the pages read give no list.
+- API: OpenAI-compatible through a REST server, with Python, JavaScript,
+  iOS and Android bindings.
+- Pros: one stack across datacentre GPUs, phones and browsers.
+- Cons: a model has to be converted and compiled for each target; the
+  repository shows no GitHub release marked as latest (its last push was
+  on 21 November 2026), so check the current packages and activity before
+  committing; it is not shown here to match the datacentre engines'
+  parallelism or disaggregation.
+- Choose it for: in-app, on-phone or in-browser inference.
+
+<span id="i-orchestration" />
+
+### Layers above the engines
+
+Two projects are not engines; they run **across** engines, and they are where
+disaggregation ([chapters 11 to 14](/learn/11-why-disaggregate)) is
+increasingly packaged.
+
+- **NVIDIA Dynamo** ([repository](https://github.com/ai-dynamo/dynamo)).
+  The README calls it "the orchestration layer above inference engines": it
+  does not replace SGLang, TensorRT-LLM or vLLM, which it runs as back ends.
+  It lists disaggregated serving with independently scaled prefill and
+  decode pools, KV-aware routing (sending a request where its prefix is
+  already cached, [chapter 5](/learn/05-memory-management)), KV cache
+  offload, an SLO-driven planner and a Kubernetes operator, behind an
+  OpenAI-compatible front end. Apache 2.0; v1.7.1 on 4 December 2026.
+- **llm-d** ([repository](https://github.com/llm-d/llm-d)). A
+  Kubernetes-native serving stack, a CNCF Sandbox project since March 2026,
+  founded by Red Hat, Google Cloud, IBM Research, CoreWeave and NVIDIA. It
+  sits above model servers such as vLLM and SGLang and adds prefix-cache and
+  load-aware routing, tiered KV offload, prefill-decode disaggregation and
+  autoscaling. Apache 2.0; v1.0.0 on 20 October 2026, which the project says
+  stabilises its configuration API.
+
+<span id="i-compare" />
+
+### Side by side
+
+| Engine       | Maintainer                     | Hardware                                     | API                                | Status, December 2026                     |
+| ------------ | ------------------------------ | -------------------------------------------- | ---------------------------------- | ----------------------------------------- |
+| vLLM         | Community, from UC Berkeley    | NVIDIA, AMD, Intel, CPUs, TPU, plugins       | OpenAI-compatible, Anthropic, gRPC | Active (v0.34.0)                          |
+| SGLang       | sgl-project, hosted by LMSYS   | NVIDIA, AMD, TPU, Intel, Apple, Ascend, more | OpenAI-compatible                  | Active (v1.0.0)                           |
+| TensorRT-LLM | NVIDIA                         | NVIDIA only                                  | OpenAI-compatible (`trtllm-serve`) | Active (v1.3.0)                           |
+| TGI          | Hugging Face                   | NVIDIA, AMD, Intel, Gaudi, Inferentia, TPU   | OpenAI-compatible Messages API     | Maintenance mode; repository archived     |
+| llama.cpp    | ggml-org (joined Hugging Face) | Wide range, CPU and GPU                      | OpenAI-compatible                  | Active (v1.1.1)                           |
+| LMDeploy     | InternLM organisation          | NVIDIA, Ascend, others by requirement files  | OpenAI-compatible                  | Active (v0.18.0, September 2026)          |
+| MLC-LLM      | mlc-ai                         | NVIDIA, AMD, Intel, Apple, Android, browsers | OpenAI-compatible                  | No GitHub release found; last push 21 Nov |
+
+<span id="i-choose" />
+
+### How to choose
+
+1. **Start from the hardware.** All NVIDIA, with an engineering team
+   willing to tune: TensorRT-LLM is worth testing beside vLLM and SGLang.
+   AMD, Intel, TPU or Ascend: vLLM and SGLang list the widest coverage;
+   LMDeploy covers Ascend. A phone, a browser or a laptop: MLC-LLM or
+   llama.cpp.
+2. **Then the traffic.** Long shared prefixes (agents, multi-turn chat):
+   weigh prefix-cache behaviour first, where SGLang's radix tree and vLLM's
+   block hashing are the designs to compare
+   ([chapter 5](/learn/05-memory-management)). Tight decode-tail targets at
+   scale: [chapter 14](/learn/14-tradeoffs)'s checklist applies before any
+   disaggregation, and Dynamo or llm-d are the packaged routes if it
+   passes. Few users on one machine: llama.cpp.
+3. **Then the model.** Check that the exact architecture and quantisation
+   format are listed as supported by the version to be used; a new
+   architecture may reach one engine a release or two before another.
+4. **Then the API and operations.** Every engine here exposes
+   OpenAI-style routes, so the client can usually stay the same (see the
+   code layer); metrics, version pinning and upgrade notes differ.
+5. **Measure.** Run the candidates on the real prompt and output lengths
+   at the real arrival rate, and compare goodput against the SLOs
+   ([chapter 10](/learn/10-serving-metrics)), not peak throughput alone.
+
+**What is least certain here.** TensorRT-LLM's licence terms and its
+release channel (a stable v1.3.0 and 1.4.0 release candidates were both
+visible); how much of Ollama's current backend is llama.cpp; whether
+MLC-LLM is still released regularly; and every "not stated" cell in the
+figure, which records the pages read and not the engines' real limits.
+
+</Layer>
+
+<Layer kind="maths">
+
+Whichever engine is chosen, one budget decides how many sequences it can
+keep resident ([chapter 5](/learn/05-memory-management)). Let $M$ be the
+memory on the GPUs serving one replica, $u$ the fraction of it the engine may
+use, $W$ the weight bytes after quantisation
+([chapter 8](/learn/08-quantisation)), $A$ the memory for activations and the
+engine's own overhead, $b$ the KV-cache bytes per token
+([chapter 2](/learn/02-kv-cache)) and $c$ the number of tokens each resident
+sequence holds. Then the number of sequences that fit is
+
+$$
+N_{\max} = \left\lfloor \frac{u\,M - W - A}{b\,c} \right\rfloor .
+$$
+
+Paging means $c$ is the tokens a sequence actually holds, not its maximum
+length; a prefix shared by several sequences is counted once, which raises
+$N_{\max}$. Quantising the weights shrinks $W$ and quantising the cache
+shrinks $b$. Some engines now compute the cache size themselves: vLLM
+v0.34.0's release notes say it sizes the KV cache from the memory free
+after warm-up, and advise removing `gpu_memory_utilization` (its name for
+$u$) from most configurations. The budget is the same; the engine now
+measures the remainder.
+
+</Layer>
+
+<Layer kind="code">
+
+The engines differ in how they are launched, and the launch options change
+between versions, so none is reproduced here; take them from the version's
+documentation. They share the client side: an OpenAI-style request.
+
+```python
+# Works against any of the servers above that exposes OpenAI-style routes.
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="http://localhost:8000/v1",  # host and port the server was started with
+    api_key="unused-locally",             # a local server may not check it
+)
+reply = client.chat.completions.create(
+    model="the-served-model-name",        # the name the server reports at /v1/models
+    messages=[{"role": "user", "content": "Say hello."}],
+    max_tokens=16,
+)
+print(reply.choices[0].message.content)
+```
+
+Because the request shape is shared, an engine can be swapped by changing
+`base_url` and `model`; behaviour that is not in the OpenAI specification
+(structured-output options, extra sampling parameters, usage fields) varies
+by engine, so test those separately.
+
+</Layer>
+
+<Callout kind="deeper">
+
+- Local LLM 03 · [vLLM Architecture](https://brendanjameslynskey.github.io/Local_LLM_03_vLLM_Architecture/#slide-03);
+  Key Publications 04 · [PagedAttention & vLLM](https://brendanjameslynskey.github.io/Papers_04_Efficient_Inference/#slide-04)
+- Glossary: [PagedAttention](https://brendanjameslynskey.github.io/LLM_Hub_Inference_Simulators/#g-paged),
+  [Chunked prefill](https://brendanjameslynskey.github.io/LLM_Hub_Inference_Simulators/#g-chunked),
+  [Quantisation](https://brendanjameslynskey.github.io/LLM_Hub_Inference_Simulators/#g-quant),
+  [Disaggregated (prefill/decode) serving](https://brendanjameslynskey.github.io/LLM_Hub_Inference_Simulators/#g-disagg)
+- Kwon et al., [Efficient Memory Management for Large Language Model Serving with PagedAttention](https://arxiv.org/abs/2309.06180) (arXiv:2309.06180);
+  Zheng et al., [SGLang](https://arxiv.org/abs/2312.07104) (RadixAttention, arXiv:2312.07104)
+- Sources for this chapter, read in December 2026: the project pages linked above, the
+  [vLLM v0.34.0](https://github.com/vllm-project/vllm/releases/tag/v0.34.0) and
+  [SGLang v1.0.0](https://github.com/sgl-project/sglang/releases/tag/v1.0.0) release notes,
+  vLLM's [disaggregated prefill](https://github.com/vllm-project/vllm/blob/main/docs/features/disagg_prefill.md) page,
+  SGLang's [PD disaggregation](https://docs.sglang.io/docs/advanced_features/pd_disaggregation)
+  and [server arguments](https://docs.sglang.io/docs/advanced_features/server_arguments),
+  TensorRT-LLM's [trtllm-serve](https://nvidia.github.io/TensorRT-LLM/commands/trtllm-serve/trtllm-serve.html) page,
+  the [llama-server README](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md),
+  [LMDeploy's API server guide](https://lmdeploy.readthedocs.io/en/latest/llm/api_server.html),
+  Hugging Face's [ggml announcement](https://huggingface.co/blog/ggml-joins-hf),
+  Ollama's [GGUF post](https://ollama.com/blog/improved-performance-and-model-support-with-gguf) and the
+  [MLC-LLM engine post](https://blog.mlc.ai/2024/06/07/universal-LLM-deployment-engine-with-ML-compilation)
+- Inference Trade-offs Explained: [combining levers](https://inference-tradeoffs-explained.vercel.app/learn/13-combining-levers), measured on five workloads
+
+</Callout>
+
+<CheckYourself>
+
+<Check
+  id="i15-q1"
+  n={1}
+  choices={["TGI", "vLLM", "llama.cpp"]}
+  answer={1}
+  q="Which engine did PagedAttention, the block-table KV cache of chapter 5, come from?"
+  href="#i-engines"
+  more="The engines"
+>
+  vLLM, from the Sky Computing Lab at UC Berkeley. Other engines now document
+  paged or blocked KV caches too (TensorRT-LLM, LMDeploy, TGI).
+</Check>
+
+<Check
+  id="i15-q2"
+  n={2}
+  choices={[
+    "Stay on it: it is the reference engine",
+    "Plan a move to an actively developed engine such as vLLM or SGLang",
+    "Disaggregate it",
+  ]}
+  answer={1}
+  q="A team runs Hugging Face TGI. What does the project's own documentation recommend going forward?"
+  href="#i-engines"
+  more="TGI"
+>
+  TGI is in maintenance mode and its repository is archived. Its documentation
+  recommends vLLM, SGLang, and local engines such as llama.cpp or MLX.
+</Check>
+
+<Check
+  id="i15-q3"
+  n={3}
+  choices={[
+    "They replace vLLM and SGLang with a new kernel",
+    "They run above engines, adding routing, disaggregation and autoscaling",
+    "They only quantise weights",
+  ]}
+  answer={1}
+  q="What do NVIDIA Dynamo and llm-d do relative to the engines?"
+  href="#i-orchestration"
+  more="Layers above the engines"
+>
+  They are orchestration layers: they use engines such as vLLM, SGLang and (for
+  Dynamo) TensorRT-LLM as back ends and add KV-aware routing, prefill-decode
+  disaggregation, KV offload and autoscaling.
+</Check>
+
+</CheckYourself>
+
+<Remember>
+
+- An engine combines the earlier chapters' ideas: batching, a paged KV cache, kernels, quantisation, parallelism and an API.
+- vLLM and SGLang are the broad, actively developed open engines; TensorRT-LLM is NVIDIA-only; llama.cpp is for local use; TGI is in maintenance mode.
+- Dynamo and llm-d sit above engines and package routing and disaggregation.
+- Choose from hardware, then traffic, then model, then measure goodput on the real workload.
+
+<Keep>
+  Engines change quickly: check the version's own documentation, and measure on
+  the real workload before choosing.
+</Keep>
+
+</Remember>
